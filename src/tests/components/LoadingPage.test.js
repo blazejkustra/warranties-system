@@ -1,8 +1,8 @@
 import React from 'react';
-import { shallow } from 'enzyme';
+import { render, screen } from '@testing-library/react';
 import LoadingPage from '../../components/LoadingPage';
 
 test('should correctly render LoadingPage', () => {
-  const wrapper = shallow(<LoadingPage />);
-  expect(wrapper).toMatchSnapshot();
+  render(<LoadingPage />);
+  expect(screen.getByRole('img').getAttribute('src')).toBe('/images/loader.gif');
 });

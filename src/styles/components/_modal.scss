@@ -24,6 +24,9 @@
     outline: none;
     padding: $m-size;
     text-align: center;
+    :focus-visible {
+        outline-color: white;
+    }
 }
 
 .modal__title {

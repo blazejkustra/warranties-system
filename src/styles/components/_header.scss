@@ -1,5 +1,8 @@
 .header {
   background: $dark-blue;
+  :focus-visible {
+    outline-color: white;
+  }
 }
 
 .header__content {

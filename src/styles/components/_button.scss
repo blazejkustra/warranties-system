@@ -8,6 +8,9 @@
   line-height: 1;
   padding: $s-size;
   text-decoration: none;
+  &:disabled {
+    opacity: .6;
+  }
 }
 
 .button--link {

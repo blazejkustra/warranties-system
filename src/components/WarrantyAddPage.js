@@ -5,8 +5,7 @@ import { startAddWarranty } from '../actions/warranty';
 
 export class WarrantyAddPage extends React.Component {
     onSubmit = (warranty) => {
-        this.props.startAddWarranty(warranty);
-        this.props.history.push('/');
+        return this.props.startAddWarranty(warranty).then(() => this.props.history.push('/'));
     };
 
     onReturn = () => {

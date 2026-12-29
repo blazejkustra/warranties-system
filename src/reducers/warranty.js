@@ -17,6 +17,8 @@ export default (state = [], action) => {
             return state.filter((warranty) => warranty.id !== action.id);
         case 'SET_WARRANTIES':
             return action.warranties;
+        case 'LOGOUT':
+            return [];
         default:
             return state;
     }

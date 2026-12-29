@@ -1,5 +1,7 @@
 import { login, logout } from '../../actions/auth';
 
+vi.mock('../../convex/convex', () => ({ convex: {}, authActions: {} }));
+
 test('should generate login action object', () => {
   const uid = 'abc123';
   const action = login(uid);
