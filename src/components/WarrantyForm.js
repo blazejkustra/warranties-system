@@ -1,6 +1,8 @@
 import React from 'react';
 import moment from 'moment';
+import 'react-dates/initialize';
 import { SingleDatePicker } from 'react-dates';
+import notifyWhenSlow, { OFFLINE_MESSAGE } from '../utils/notifyWhenSlow';
 
 export default class ExpenseForm extends React.Component {
     constructor(props) {
@@ -16,6 +18,7 @@ export default class ExpenseForm extends React.Component {
             invoice: props.warranty ? props.warranty.invoice : '',
             other: props.warranty ? props.warranty.other : '',
             calendarFocused: false,
+            saving: false,
             error: ''
         }
     };
@@ -75,8 +78,8 @@ export default class ExpenseForm extends React.Component {
         if (!this.state.number || !this.state.duration) {
             this.setState(() => ({ error: 'Wypełnij wymagane pola.' }));
         } else {
-            this.setState(() => ({ error: '' }));
-            this.props.onSubmit({
+            this.setState(() => ({ error: '', saving: true }));
+            const saved = this.props.onSubmit({
                 category: this.state.category,
                 number: this.state.number,
                 item: this.state.item,
@@ -87,14 +90,17 @@ export default class ExpenseForm extends React.Component {
                 invoice: this.state.invoice,
                 other: this.state.other,
             });
+            notifyWhenSlow(saved, () => this.setState(() => ({ error: OFFLINE_MESSAGE }))).catch(() => {
+                this.setState(() => ({ saving: false, error: 'Nie udało się zapisać gwarancji. Spróbuj ponownie.' }));
+            });
         }
     };
 
     render() {
         return (
-            <div>
+            <fieldset className="fieldset" disabled={this.state.saving}>
                 <form className="form" onKeyPress={(e) => { e.key === 'Enter' && e.preventDefault(); }} onSubmit={this.onSubmit}>
-                    {this.state.error &&(<p className="form__error">{this.state.error}</p>)}
+                    {this.state.error &&(<p className="form__error" role="alert">{this.state.error}</p>)}
 
                     <select className="select" value={this.state.category} onChange={this.onCategoryChange}>
                         <option value="sell">Sprzedaż</option>
@@ -140,7 +146,7 @@ export default class ExpenseForm extends React.Component {
                         focused={this.state.calendarFocused}
                         onFocusChange={this.onFocusChange}
                         isOutsideRange={() => false}
-                        showClearDates={true}
+                        block
                         numberOfMonths={1}
                         displayFormat={() => "DD/MM/YYYY"}
                     />
@@ -170,10 +176,10 @@ export default class ExpenseForm extends React.Component {
                     />
 
                     <div>
-                        <button className="button" >Zapisz</button>
+                        <button className="button">Zapisz</button>
                     </div>
                 </form>
-            </div>
+            </fieldset>
         );
     };
 };

@@ -8,7 +8,7 @@ export const PrivateRoute = ({
   component: Component,
   ...rest
 }) => (
-    <Route {...rest} component={(props) => (
+    <Route {...rest} render={(props) => (
       isAuthenticated ? (
         <div>
           <Header />

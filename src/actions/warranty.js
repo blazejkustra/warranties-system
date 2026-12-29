@@ -1,4 +1,6 @@
-import database from '../firebase/firebase';
+import { api } from '../../convex/_generated/api';
+import { convex } from '../convex/convex';
+import { login } from './auth';
 
 //ADD_WARRANTY
 export const addWarranty = (warranty) => ({
@@ -7,8 +9,7 @@ export const addWarranty = (warranty) => ({
 });
 
 export const startAddWarranty = (warrantyData = {}) => {
-    return (dispatch, getState) => {
-        const uid = getState().auth.uid;
+    return (dispatch) => {
         const {
             category = 'buy',
             number = '',
@@ -25,9 +26,9 @@ export const startAddWarranty = (warrantyData = {}) => {
             category, number, item, model, serialNumber, startDate, duration, invoice, other
         }
 
-        return database.ref(`users/${uid}/warranties`).push(warranty).then((ref) => {
+        return convex.mutation(api.warranties.create, warranty).then((id) => {
             dispatch(addWarranty({
-                id: ref.key,
+                id,
                 ...warranty
             }));
         });
@@ -41,9 +42,8 @@ export const removeWarranty = (id) => ({
 });
 
 export const startRemoveWarranty = (id) => {
-    return (dispatch, getState) => {
-        const uid = getState().auth.uid;
-        return database.ref(`users/${uid}/warranties/${id}`).remove().then(() => {
+    return (dispatch) => {
+        return convex.mutation(api.warranties.remove, { id }).then(() => {
             dispatch(removeWarranty(id));
         });
     };
@@ -57,9 +57,8 @@ export const editWarranty = (id, updates) => ({
 });
 
 export const startEditWarranty = (id, updates) => {
-    return (dispatch, getState) => {
-        const uid = getState().auth.uid;
-        return database.ref(`users/${uid}/warranties/${id}`).update(updates).then(() => {
+    return (dispatch) => {
+        return convex.mutation(api.warranties.update, { id, warranty: updates }).then(() => {
             dispatch(editWarranty(id, updates));
         });
     };
@@ -72,19 +71,10 @@ export const setWarranties = (warranties) => ({
 });
 
 export const startSetWarranties = () => {
-    return (dispatch, getState) => {
-        const uid = getState().auth.uid;
-        return database.ref(`users/${uid}/warranties`)
-            .once('value')
-            .then((snapshot) => {
-                const warranties = [];
-                snapshot.forEach(childSnapshot => {
-                    warranties.push({
-                        id: childSnapshot.key,
-                        ...childSnapshot.val()
-                    })
-                });
-                return dispatch(setWarranties(warranties));
-            });
+    return (dispatch) => {
+        return convex.query(api.warranties.list, {}).then(({ uid, warranties }) => {
+            dispatch(login(uid));
+            dispatch(setWarranties(warranties));
+        });
     };
 };

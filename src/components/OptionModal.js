@@ -9,7 +9,7 @@ const OptionModal = (props) => (
         className="modal"
     >
         <h3 className="modal__title">{props.selectedOption}</h3>
-        <button className="button button--secondary" onClick={props.onConfirm}>Tak</button>
+        <button className="button button--secondary" onClick={props.onConfirm} disabled={props.disabled}>Tak</button>
     </Modal>
 );
 

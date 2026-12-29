@@ -5,7 +5,7 @@ import getVisibleWarranties from '../selectors/getVisibleWarranties'
 
 export const WarrantyList = (props) => (
     <div className="content-container">
-        <table>
+        <table className="list">
             <thead className="list-header">
             <tr>
                 <th>Edycja</th>
@@ -22,7 +22,7 @@ export const WarrantyList = (props) => (
             </thead>
             <tbody className="list-body">
             {props.warranties.length === 0 ? (
-                <div>Brak gwarancji</div>
+                <tr><td colSpan="10">Brak gwarancji</td></tr>
             ) : (
                 props.warranties.map((warranty) => {
                     return <WarrantyListItem key={warranty.id} {...warranty}/>
@@ -40,6 +40,3 @@ const mapStateToProps = (state) => {
 };
 
 export default connect(mapStateToProps)(WarrantyList)
-
-
-
