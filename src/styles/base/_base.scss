@@ -13,12 +13,21 @@ body {
   line-height: 1.6;
 }
 
-button {
+a,
+button,
+select {
   cursor: pointer;
 }
 
-button:disabled {
-  cursor: default;
+button:disabled,
+select:disabled,
+input:disabled {
+  cursor: not-allowed;
+}
+
+:focus-visible {
+  outline: 2px solid $blue;
+  outline-offset: 2px;
 }
 
 .is-active {

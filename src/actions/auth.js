@@ -1,4 +1,4 @@
-import { firebase, googleAuthProvider } from '../firebase/firebase';
+import { authActions } from '../convex/convex';
 
 export const login = (uid) => ({
   type: 'LOGIN',
@@ -7,7 +7,7 @@ export const login = (uid) => ({
 
 export const startLogin = () => {
   return () => {
-    return firebase.auth().signInWithPopup(googleAuthProvider);
+    return authActions.signIn('google', { redirectTo: `${window.location.origin}/` });
   };
 };
 
@@ -17,6 +17,6 @@ export const logout = () => ({
 
 export const startLogout = () => {
   return () => {
-    return firebase.auth().signOut();
+    return authActions.signOut();
   };
 };

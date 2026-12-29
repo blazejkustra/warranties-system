@@ -1,81 +1,65 @@
 import {
     addWarranty,
     editWarranty,
-    setWarranties,
     removeWarranty,
+    setWarranties,
     startAddWarranty,
     startEditWarranty,
     startRemoveWarranty,
     startSetWarranties
 } from "../../actions/warranty";
+import { login } from '../../actions/auth';
+import { convex } from '../../convex/convex';
 import warranties from "../fixtures/warranties";
-import configureMockStore from 'redux-mock-store';
-import thunk from 'redux-thunk';
-import database from '../../firebase/firebase';
-import moment from "moment";
 
-const createMockStore = configureMockStore([thunk]);
-const uid = 'test-uid';
-const defaultAuthState = { auth: { uid }};
+vi.mock('../../convex/convex', () => ({
+    convex: { query: vi.fn(), mutation: vi.fn() },
+    authActions: {}
+}));
 
-beforeEach((done) => {
-    const warrantiesData = {};
-    warranties.forEach(({
-         id,
-         category,
-         number,
-         item,
-         model,
-         serialNumber,
-         startDate,
-         duration,
-         invoice,
-         other
-    }) => {
-        warrantiesData[id] = { category, number, item, model, serialNumber,
-                              startDate, duration, invoice, other }
-    })
-    database.ref(`users/${uid}/warranties`).set(warrantiesData).then(() => done());
-})
+const { id, ...warranty } = warranties[0];
+
+const run = async (action) => {
+    const dispatch = vi.fn();
+    await action(dispatch);
+    return dispatch.mock.calls.map(([dispatched]) => dispatched);
+};
+
+test('should save a warranty and then add it to the store', async () => {
+    convex.mutation.mockResolvedValueOnce('new-id');
+    expect(await run(startAddWarranty(warranty))).toEqual([addWarranty({ id: 'new-id', ...warranty })]);
+    expect(convex.mutation.mock.lastCall[1]).toEqual(warranty);
+});
+
+test('should save an edit and then update the store', async () => {
+    convex.mutation.mockResolvedValueOnce(null);
+    expect(await run(startEditWarranty(id, warranty))).toEqual([editWarranty(id, warranty)]);
+    expect(convex.mutation.mock.lastCall[1]).toEqual({ id, warranty });
+});
+
+test('should remove a warranty and then drop it from the store', async () => {
+    convex.mutation.mockResolvedValueOnce(null);
+    expect(await run(startRemoveWarranty(id))).toEqual([removeWarranty(id)]);
+    expect(convex.mutation.mock.lastCall[1]).toEqual({ id });
+});
+
+test('should leave the store alone when saving fails', async () => {
+    convex.mutation.mockRejectedValueOnce(new Error('no'));
+    const dispatch = vi.fn();
+    await expect(startAddWarranty(warranty)(dispatch)).rejects.toThrow('no');
+    expect(dispatch).not.toHaveBeenCalled();
+});
+
+test('should load the user and their warranties', async () => {
+    convex.query.mockResolvedValueOnce({ uid: 'user', warranties });
+    expect(await run(startSetWarranties())).toEqual([login('user'), setWarranties(warranties)]);
+});
 
 test('should setup addWarranty action object', () => {
     const action = addWarranty(warranties[0]);
     expect(action).toEqual({
         type: 'ADD_WARRANTY',
         warranty: warranties[0]
-    });
-});
-
-test('should add warranty to store and database', (done) => {
-    const store = createMockStore(defaultAuthState);
-
-    const warranty = {
-        category: 'buy',
-        number: 1,
-        item: 'New',
-        model: 'macbook pro',
-        serialNumber: '',
-        startDate: moment(0).add(1, 'days').valueOf(),
-        duration: 24,
-        invoice: '',
-        other: ''
-    }
-
-    store.dispatch(startAddWarranty(warranty)).then(() => {
-        const actions = store.getActions();
-        expect(actions[0]).toEqual({
-            type: 'ADD_WARRANTY',
-            warranty: {
-                id: expect.any(String),
-                ...warranty
-            }
-        });
-
-        return database.ref(`users/${uid}/warranties/${actions[0].warranty.id}`)
-            .once('value');
-    }).then((snapshot) => {
-        expect(snapshot.val()).toEqual(warranty);
-        done();
     });
 });
 
@@ -89,27 +73,6 @@ test('should setup editWarranty action object', () => {
     });
 });
 
-test('should edit a warranty in store and in database', (done) => {
-   const store = createMockStore(defaultAuthState);
-
-   const id = 0;
-   const updates = { category: 'sell', duration: 100 };
-
-   store.dispatch(startEditWarranty(id, updates)).then(() => {
-      const actions = store.getActions();
-      expect(actions[0]).toEqual({
-         type: 'EDIT_WARRANTY',
-         id,
-         updates
-      });
-
-      return database.ref(`users/${uid}/warranties/${id}`).once('value');
-   }).then((snapshot) => {
-        expect(snapshot.val().duration).toBe(updates.duration);
-        done();
-   });
-});
-
 test('should setup removeWarranty action object', () => {
     const action = removeWarranty(warranties[0].id);
     expect(action).toEqual({
@@ -117,29 +80,3 @@ test('should setup removeWarranty action object', () => {
         id: warranties[0].id
     });
 });
-
-test('should remove warranty from store and database', (done) => {
-    const store = createMockStore(defaultAuthState);
-    const id = 0;
-
-    store.dispatch(startRemoveWarranty(id)).then(() => {
-        const actions = store.getActions();
-        expect(actions[0]).toEqual({
-            type: 'REMOVE_WARRANTY',
-            id
-        });
-
-        return database.ref(`users/${uid}/warranties/${id}`).once('value');
-    }).then((snapshot) => {
-        expect(snapshot.val()).toBeFalsy();
-        done();
-    });
-});
-
-// test('should setup setWarranties action object', () => {
-//     const action = setWarranties(warranties);
-//     expect(action).toEqual({
-//         type: 'SET_WARRANTIES',
-//         warranties
-//     });
-// });

@@ -3,11 +3,15 @@ import {connect} from 'react-redux';
 import WarrantyForm from './WarrantyForm';
 import {startEditWarranty, startRemoveWarranty} from '../actions/warranty';
 import OptionModal from "./OptionModal";
+import NotFoundPage from './NotFoundPage';
+import notifyWhenSlow, { OFFLINE_MESSAGE } from '../utils/notifyWhenSlow';
 
 export class WarrantyEditPage extends React.Component {
     state = {
         selectedOptionRemove: undefined,
-        selectedOptionReturn: undefined
+        selectedOptionReturn: undefined,
+        removing: false,
+        removeError: ''
     }
 
     handleClearSelectedOptionRemove = () => {
@@ -19,8 +23,8 @@ export class WarrantyEditPage extends React.Component {
     }
 
     onSubmit = (warranty) => {
-        this.props.startEditWarranty(this.props.warranty.id, warranty);
-        this.props.history.push('/');
+        return this.props.startEditWarranty(this.props.warranty.id, warranty)
+            .then(() => this.props.history.push('/'));
     };
 
     onRemove = () => {
@@ -28,8 +32,17 @@ export class WarrantyEditPage extends React.Component {
     };
 
     onRemoveConfirm = () => {
-        this.props.startRemoveWarranty(this.props.warranty.id);
-        this.props.history.push('/');
+        this.setState(() => ({ removing: true, removeError: '' }));
+        notifyWhenSlow(this.props.startRemoveWarranty(this.props.warranty.id), () => this.showRemoveError(OFFLINE_MESSAGE))
+            .then(() => this.props.history.push('/'))
+            .catch(() => {
+                this.setState(() => ({ removing: false }));
+                this.showRemoveError('Nie udało się usunąć gwarancji. Spróbuj ponownie.');
+            });
+    };
+
+    showRemoveError = (removeError) => {
+        this.setState(() => ({ removeError, selectedOptionRemove: undefined }));
     };
 
     onReturn = () => {
@@ -41,6 +54,8 @@ export class WarrantyEditPage extends React.Component {
     };
 
     render() {
+        if (!this.props.warranty) return <NotFoundPage />;
+
         return (
             <div>
                 <div className="page-header">
@@ -50,8 +65,9 @@ export class WarrantyEditPage extends React.Component {
                 </div>
                 <div className="content-container">
                     <WarrantyForm warranty={this.props.warranty} onSubmit={this.onSubmit}/>
+                    {this.state.removeError && <p className="form__error" role="alert">{this.state.removeError}</p>}
                     <div>
-                        <button className="button button--secondary" onClick={this.onRemove}>Usuń</button>
+                        <button className="button button--secondary" onClick={this.onRemove} disabled={this.state.removing}>Usuń</button>
                     </div>
                     <div>
                         <button className="button button--tertiary" onClick={this.onReturn}>Wróć</button>
@@ -59,6 +75,7 @@ export class WarrantyEditPage extends React.Component {
                 </div>
                 <OptionModal
                     onConfirm={this.onRemoveConfirm}
+                    disabled={this.state.removing}
                     selectedOption={this.state.selectedOptionRemove}
                     handleClearSelectedOption={this.handleClearSelectedOptionRemove}
                 />
